@@ -1,0 +1,683 @@
+
+import React, { useState, useEffect } from "react";
+import { TrainingModule, UserProgress } from "@/entities/TrainingModule";
+import { User } from "@/entities/User";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  BookOpen, 
+  Play, 
+  CheckCircle, 
+  Clock,
+  Trophy,
+  Target,
+  Users,
+  Star,
+  Download,
+  Bookmark,
+  Shield
+} from "lucide-react";
+import { motion } from "framer-motion";
+
+const sampleModules = [
+  {
+    id: "biosecurity-basics",
+    title: "Biosecurity Fundamentals",
+    description: "Learn the essential principles of farm biosecurity and disease prevention",
+    category: "biosecurity",
+    target_audience: ["farmer", "extension_worker"],
+    duration_minutes: 45,
+    required_for_compliance: true,
+    lessons: [
+      {
+        title: "Introduction to Biosecurity",
+        content: "Biosecurity is the foundation of healthy livestock management...",
+        key_points: ["Definition of biosecurity", "Importance for farm health", "Economic benefits"],
+        images: ["https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=600&h=400&fit=crop"],
+        quiz_questions: [
+          {
+            question: "What is the primary goal of biosecurity?",
+            options: ["Increase profits", "Prevent disease entry", "Improve feed efficiency", "Reduce labor costs"],
+            correct_answer: 1
+          },
+          {
+            question: "Which is NOT a biosecurity measure?",
+            options: ["Visitor restrictions", "Equipment disinfection", "Increasing feed prices", "Animal isolation"],
+            correct_answer: 2
+          }
+        ]
+      },
+      {
+        title: "Farm Access Control",
+        content: "Controlling who enters your farm is the first line of defense...",
+        key_points: ["Visitor protocols", "Vehicle disinfection", "Staff training"],
+        images: ["https://images.unsplash.com/photo-1581833971358-2c8b550f87b3?w=600&h=400&fit=crop"],
+        quiz_questions: [
+          {
+            question: "How long should visitors wait before entering after visiting another farm?",
+            options: ["1 hour", "24 hours", "48-72 hours", "1 week"],
+            correct_answer: 2
+          }
+        ]
+      },
+      {
+        title: "Disinfection Protocols",
+        content: "Proper disinfection is crucial for breaking the chain of infection...",
+        key_points: ["Choosing disinfectants", "Application methods", "Frequency guidelines"],
+        images: ["https://images.unsplash.com/photo-1584464491033-06628f3a6b7b?w=600&h=400&fit=crop"],
+        quiz_questions: [
+          {
+            question: "What is the most important factor for effective disinfection?",
+            options: ["Contact time", "Temperature", "Concentration", "All of the above"],
+            correct_answer: 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "poultry-health",
+    title: "Poultry Health Management",
+    description: "Comprehensive guide to maintaining healthy poultry flocks",
+    category: "disease_prevention", 
+    target_audience: ["farmer"],
+    duration_minutes: 60,
+    required_for_compliance: false,
+    lessons: [
+      {
+        title: "Recognizing Healthy Birds",
+        content: "Learn to identify signs of healthy and sick birds...",
+        key_points: ["Normal behavior patterns", "Physical examination", "Early warning signs"],
+        images: ["https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?w=600&h=400&fit=crop"],
+        quiz_questions: [
+          {
+            question: "Which is a sign of a healthy chicken?",
+            options: ["Droopy wings", "Bright red comb", "Labored breathing", "Sitting alone"],
+            correct_answer: 1
+          }
+        ]
+      },
+      {
+        title: "Common Poultry Diseases",
+        content: "Understanding the most common diseases affecting poultry...",
+        key_points: ["Viral diseases", "Bacterial infections", "Parasitic conditions"],
+        images: ["https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=600&h=400&fit=crop"],
+        quiz_questions: [
+          {
+            question: "What is the most effective prevention for Newcastle disease?",
+            options: ["Antibiotics", "Vaccination", "Isolation", "Better feed"],
+            correct_answer: 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "pig-welfare",
+    title: "Pig Health & Welfare",
+    description: "Best practices for pig health monitoring and welfare management",
+    category: "animal_welfare",
+    target_audience: ["farmer", "veterinarian"],
+    duration_minutes: 50,
+    required_for_compliance: true,
+    lessons: [
+      {
+        title: "Pig Behavior and Welfare",
+        content: "Understanding natural pig behavior for better welfare management...",
+        key_points: ["Natural behaviors", "Environmental enrichment", "Stress indicators"],
+        images: ["https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=600&h=400&fit=crop"],
+        quiz_questions: [
+          {
+            question: "Which behavior indicates stress in pigs?",
+            options: ["Rooting", "Playing", "Tail biting", "Sleeping"],
+            correct_answer: 2
+          }
+        ]
+      },
+      {
+        title: "Housing and Environment",
+        content: "Optimal housing conditions for pig health and productivity...",
+        key_points: ["Space requirements", "Ventilation", "Temperature control"],
+        images: ["https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=400&fit=crop"],
+        quiz_questions: [
+          {
+            question: "What is the optimal temperature range for growing pigs?",
+            options: ["15-18°C", "18-22°C", "22-26°C", "26-30°C"],
+            correct_answer: 1
+          }
+        ]
+      }
+    ]
+  }
+];
+
+export default function Training() {
+  const [selectedModule, setSelectedModule] = useState(null);
+  const [currentLesson, setCurrentLesson] = useState(0);
+  const [userProgress, setUserProgress] = useState({});
+  const [quizAnswers, setQuizAnswers] = useState({});
+  const [showQuiz, setShowQuiz] = useState(false);
+  const [quizResults, setQuizResults] = useState(null);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    loadUser();
+    loadProgress();
+  }, []);
+
+  const loadUser = async () => {
+    try {
+      const userData = await User.me();
+      setUser(userData);
+    } catch (error) {
+      console.error("Error loading user:", error);
+    }
+  };
+
+  const loadProgress = () => {
+    const saved = localStorage.getItem('bioshield_training_progress');
+    if (saved) {
+      setUserProgress(JSON.parse(saved));
+    }
+  };
+
+  const saveProgress = (moduleId, lessonIndex, completed = false) => {
+    const newProgress = {
+      ...userProgress,
+      [moduleId]: {
+        ...userProgress[moduleId],
+        currentLesson: lessonIndex,
+        progress: completed ? 100 : Math.round(((lessonIndex + 1) / sampleModules.find(m => m.id === moduleId).lessons.length) * 100),
+        status: completed ? 'completed' : 'in_progress',
+        lastAccessed: new Date().toISOString()
+      }
+    };
+    setUserProgress(newProgress);
+    localStorage.setItem('bioshield_training_progress', JSON.stringify(newProgress));
+  };
+
+  const startModule = (module) => {
+    setSelectedModule(module);
+    setCurrentLesson(userProgress[module.id]?.currentLesson || 0);
+    setShowQuiz(false);
+    setQuizResults(null);
+  };
+
+  const nextLesson = () => {
+    const module = selectedModule;
+    if (currentLesson < module.lessons.length - 1) {
+      const nextIndex = currentLesson + 1;
+      setCurrentLesson(nextIndex);
+      saveProgress(module.id, nextIndex);
+    } else {
+      // Module completed
+      saveProgress(module.id, currentLesson, true);
+    }
+  };
+
+  const startQuiz = () => {
+    setShowQuiz(true);
+    setQuizAnswers({});
+    setQuizResults(null);
+  };
+
+  const submitQuiz = () => {
+    const lesson = selectedModule.lessons[currentLesson];
+    const questions = lesson.quiz_questions || [];
+    let correct = 0;
+    
+    questions.forEach((question, index) => {
+      if (quizAnswers[index] === question.correct_answer) {
+        correct++;
+      }
+    });
+
+    const score = Math.round((correct / questions.length) * 100);
+    setQuizResults({
+      score,
+      correct,
+      total: questions.length,
+      passed: score >= 70
+    });
+
+    // Save quiz result
+    const moduleProgress = userProgress[selectedModule.id] || {};
+    const quizScores = moduleProgress.quizScores || [];
+    quizScores[currentLesson] = {
+      score,
+      correct,
+      total: questions.length,
+      timestamp: new Date().toISOString()
+    };
+
+    saveProgress(selectedModule.id, currentLesson);
+  };
+
+  const getCategoryIcon = (category) => {
+    switch (category) {
+      case 'biosecurity': return Shield;
+      case 'disease_prevention': return Target;
+      case 'animal_welfare': return Users;
+      default: return BookOpen;
+    }
+  };
+
+  const getCategoryColor = (category) => {
+    switch (category) {
+      case 'biosecurity': return 'emerald';
+      case 'disease_prevention': return 'blue';  
+      case 'animal_welfare': return 'purple';
+      default: return 'gray';
+    }
+  };
+
+  if (selectedModule) {
+    const lesson = selectedModule.lessons[currentLesson];
+    const progress = userProgress[selectedModule.id];
+    
+    return (
+      <div className="p-6 space-y-6">
+        <div className="flex items-center justify-between">
+          <Button
+            variant="outline"
+            onClick={() => setSelectedModule(null)}
+          >
+            ← Back to Modules
+          </Button>
+          <Badge variant="outline" className="bg-emerald-50">
+            Lesson {currentLesson + 1} of {selectedModule.lessons.length}
+          </Badge>
+        </div>
+
+        {!showQuiz ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-6"
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-2xl">{lesson.title}</CardTitle>
+                <Progress value={((currentLesson + 1) / selectedModule.lessons.length) * 100} className="h-2" />
+              </CardHeader>
+            </Card>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 space-y-6">
+                <Card>
+                  <CardContent className="p-6">
+                    {lesson.images && (
+                      <img
+                        src={lesson.images[0]}
+                        alt={lesson.title}
+                        className="w-full h-64 object-cover rounded-lg mb-6"
+                      />
+                    )}
+                    <div className="prose max-w-none">
+                      <p className="text-gray-700 leading-relaxed text-lg">
+                        {lesson.content}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Target className="w-5 h-5 text-emerald-600" />
+                      Key Learning Points
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-2">
+                      {lesson.key_points.map((point, index) => (
+                        <li key={index} className="flex items-start gap-3">
+                          <CheckCircle className="w-5 h-5 text-emerald-500 mt-0.5 flex-shrink-0" />
+                          <span className="text-gray-700">{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Lesson Progress</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="text-center">
+                      <div className="text-3xl font-bold text-emerald-600 mb-2">
+                        {Math.round(((currentLesson + 1) / selectedModule.lessons.length) * 100)}%
+                      </div>
+                      <Progress value={((currentLesson + 1) / selectedModule.lessons.length) * 100} className="h-2" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Actions</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {lesson.quiz_questions && lesson.quiz_questions.length > 0 && (
+                      <Button onClick={startQuiz} className="w-full gap-2">
+                        <Trophy className="w-4 h-4" />
+                        Take Quiz
+                      </Button>
+                    )}
+                    <Button
+                      onClick={nextLesson}
+                      variant="outline"
+                      className="w-full gap-2"
+                    >
+                      {currentLesson < selectedModule.lessons.length - 1 ? (
+                        <>
+                          Next Lesson
+                          <Play className="w-4 h-4" />
+                        </>
+                      ) : (
+                        <>
+                          Complete Module
+                          <CheckCircle className="w-4 h-4" />
+                        </>
+                      )}
+                    </Button>
+                    <Button variant="ghost" className="w-full gap-2">
+                      <Bookmark className="w-4 h-4" />
+                      Bookmark Lesson
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-6"
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-500" />
+                  Quiz: {lesson.title}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+
+            {!quizResults ? (
+              <div className="space-y-6">
+                {lesson.quiz_questions.map((question, qIndex) => (
+                  <Card key={qIndex}>
+                    <CardHeader>
+                      <CardTitle className="text-lg">
+                        Question {qIndex + 1}: {question.question}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        {question.options.map((option, oIndex) => (
+                          <div key={oIndex} className="flex items-center space-x-2 p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                            <input
+                              type="radio"
+                              id={`q${qIndex}-o${oIndex}`}
+                              name={`question-${qIndex}`}
+                              checked={quizAnswers[qIndex] === oIndex}
+                              onChange={() => setQuizAnswers({...quizAnswers, [qIndex]: oIndex})}
+                              className="w-4 h-4 text-emerald-600"
+                            />
+                            <label htmlFor={`q${qIndex}-o${oIndex}`} className="flex-1 cursor-pointer">
+                              {option}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+
+                <div className="flex justify-center">
+                  <Button
+                    onClick={submitQuiz}
+                    disabled={Object.keys(quizAnswers).length !== lesson.quiz_questions.length}
+                    className="gap-2"
+                  >
+                    <Trophy className="w-4 h-4" />
+                    Submit Quiz
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="p-6 text-center">
+                  <div className={`w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center ${
+                    quizResults.passed ? 'bg-emerald-100' : 'bg-red-100'
+                  }`}>
+                    {quizResults.passed ? (
+                      <Trophy className="w-10 h-10 text-emerald-600" />
+                    ) : (
+                      <Target className="w-10 h-10 text-red-600" />
+                    )}
+                  </div>
+                  <h3 className="text-2xl font-bold mb-2">
+                    {quizResults.passed ? 'Congratulations!' : 'Keep Learning!'}
+                  </h3>
+                  <p className="text-gray-600 mb-4">
+                    You scored {quizResults.correct} out of {quizResults.total} questions correctly
+                  </p>
+                  <div className="text-4xl font-bold mb-4" style={{
+                    color: quizResults.passed ? '#059669' : '#dc2626'
+                  }}>
+                    {quizResults.score}%
+                  </div>
+                  <div className="flex gap-4 justify-center">
+                    <Button onClick={() => setShowQuiz(false)}>
+                      Back to Lesson
+                    </Button>
+                    {quizResults.passed && (
+                      <Button onClick={nextLesson} className="bg-emerald-600 hover:bg-emerald-700">
+                        Continue Learning
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </motion.div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <Card className="bg-gradient-to-r from-emerald-50 to-blue-50 border-emerald-200">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              <BookOpen className="w-8 h-8 text-emerald-600" />
+              Training & Knowledge Hub
+            </CardTitle>
+            <p className="text-gray-600">
+              Interactive learning modules to improve your farm management skills
+            </p>
+          </CardHeader>
+        </Card>
+      </motion.div>
+
+      <Tabs defaultValue="all" className="space-y-6">
+        <TabsList className="grid grid-cols-4 w-full max-w-md">
+          <TabsTrigger value="all">All Modules</TabsTrigger>
+          <TabsTrigger value="biosecurity">Biosecurity</TabsTrigger>
+          <TabsTrigger value="health">Health</TabsTrigger>
+          <TabsTrigger value="welfare">Welfare</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="all" className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {sampleModules.map((module, index) => {
+              const Icon = getCategoryIcon(module.category);
+              const color = getCategoryColor(module.category);
+              const progress = userProgress[module.id];
+              
+              return (
+                <motion.div
+                  key={module.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                >
+                  <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer group">
+                    <CardHeader>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className={`p-2 rounded-lg bg-${color}-100`}>
+                          <Icon className={`w-5 h-5 text-${color}-600`} />
+                        </div>
+                        {module.required_for_compliance && (
+                          <Badge className="bg-amber-100 text-amber-800">Required</Badge>
+                        )}
+                      </div>
+                      <CardTitle className="group-hover:text-emerald-600 transition-colors">
+                        {module.title}
+                      </CardTitle>
+                      <p className="text-gray-600 text-sm">{module.description}</p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between text-sm text-gray-500">
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-4 h-4" />
+                            {module.duration_minutes} min
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Users className="w-4 h-4" />
+                            {module.lessons.length} lessons
+                          </div>
+                        </div>
+
+                        {progress && (
+                          <div className="space-y-2">
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm font-medium">Progress</span>
+                              <span className="text-sm text-gray-500">{progress.progress}%</span>
+                            </div>
+                            <Progress value={progress.progress} className="h-2" />
+                          </div>
+                        )}
+
+                        <Button
+                          onClick={() => startModule(module)}
+                          className="w-full group-hover:bg-emerald-600 group-hover:text-white transition-all"
+                          variant={progress?.status === 'completed' ? 'outline' : 'default'}
+                        >
+                          {progress?.status === 'completed' ? (
+                            <>
+                              <CheckCircle className="w-4 h-4 mr-2" />
+                              Review Module
+                            </>
+                          ) : progress?.status === 'in_progress' ? (
+                            <>
+                              <Play className="w-4 h-4 mr-2" />
+                              Continue Learning
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-4 h-4 mr-2" />
+                              Start Module
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="biosecurity">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {sampleModules
+              .filter(m => m.category === 'biosecurity')
+              .map((module, index) => (
+                <Card key={module.id} className="hover:shadow-lg transition-all duration-300">
+                  {/* Similar card structure as above */}
+                  <CardHeader>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className={`p-2 rounded-lg bg-emerald-100`}>
+                          <Shield className={`w-5 h-5 text-emerald-600`} />
+                        </div>
+                        {module.required_for_compliance && (
+                          <Badge className="bg-amber-100 text-amber-800">Required</Badge>
+                        )}
+                      </div>
+                      <CardTitle className="group-hover:text-emerald-600 transition-colors">
+                        {module.title}
+                      </CardTitle>
+                      <p className="text-gray-600 text-sm">{module.description}</p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between text-sm text-gray-500">
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-4 h-4" />
+                            {module.duration_minutes} min
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Users className="w-4 h-4" />
+                            {module.lessons.length} lessons
+                          </div>
+                        </div>
+
+                        {userProgress[module.id] && (
+                          <div className="space-y-2">
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm font-medium">Progress</span>
+                              <span className="text-sm text-gray-500">{userProgress[module.id].progress}%</span>
+                            </div>
+                            <Progress value={userProgress[module.id].progress} className="h-2" />
+                          </div>
+                        )}
+
+                        <Button
+                          onClick={() => startModule(module)}
+                          className="w-full group-hover:bg-emerald-600 group-hover:text-white transition-all"
+                          variant={userProgress[module.id]?.status === 'completed' ? 'outline' : 'default'}
+                        >
+                          {userProgress[module.id]?.status === 'completed' ? (
+                            <>
+                              <CheckCircle className="w-4 h-4 mr-2" />
+                              Review Module
+                            </>
+                          ) : userProgress[module.id]?.status === 'in_progress' ? (
+                            <>
+                              <Play className="w-4 h-4 mr-2" />
+                              Continue Learning
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-4 h-4 mr-2" />
+                              Start Module
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </CardContent>
+                </Card>
+              ))}
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

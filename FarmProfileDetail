@@ -1,0 +1,102 @@
+import React from 'react';
+import { useLocation } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ShieldCheck, ListChecks, BarChart2 } from 'lucide-react';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+
+const dummyFarms = {
+    farm_001: { id: 'farm_001', name: 'Sunrise Poultry', location: 'District A', type: 'Poultry', owner: 'Ravi Kumar', risk: 'safe', contact: '9876543210', compliance: 'Compliant', animalStats: { count: 5000, vaccination: 98, lastInspection: '2023-03-10' }, position: [20.5937, 78.9629] },
+    farm_002: { id: 'farm_002', name: 'Greenfield Pigs', location: 'District B', type: 'Pigs', owner: 'Priya Singh', risk: 'medium', contact: '8765432109', compliance: 'Needs Attention', animalStats: { count: 800, vaccination: 90, lastInspection: '2023-03-12' }, position: [19.0760, 72.8777] },
+    farm_003: { id: 'farm_003', name: 'Happy Hens Farm', location: 'District A', type: 'Poultry', owner: 'Amit Patel', risk: 'high', contact: '7654321098', compliance: 'Non-Compliant', animalStats: { count: 3000, vaccination: 75, lastInspection: '2023-02-20' }, position: [28.6139, 77.2090] },
+};
+
+// Fix leaflet icon issue
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+    iconRetinaUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
+    iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
+    shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png'
+});
+
+
+export default function FarmProfileDetail() {
+    const location = useLocation();
+    const params = new URLSearchParams(location.search);
+    const farmId = params.get('id');
+    const farm = dummyFarms[farmId];
+
+    if (!farm) return <div className="p-6">Farm not found.</div>;
+
+    const complianceColors = {
+        'Compliant': 'bg-emerald-100 text-emerald-800',
+        'Needs Attention': 'bg-amber-100 text-amber-800',
+        'Non-Compliant': 'bg-red-100 text-red-800',
+    };
+
+    return (
+        <div className="p-6 space-y-6">
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <CardTitle className="text-3xl">{farm.name}</CardTitle>
+                            <p className="text-gray-500">{farm.type} Farm in {farm.location}</p>
+                        </div>
+                        <Badge className={complianceColors[farm.compliance]}>
+                            <ShieldCheck className="w-4 h-4 mr-2" />
+                            {farm.compliance}
+                        </Badge>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <p><strong>Owner:</strong> {farm.owner}</p>
+                    <p><strong>Contact:</strong> {farm.contact}</p>
+                </CardContent>
+            </Card>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card>
+                    <CardHeader><CardTitle>Location</CardTitle></CardHeader>
+                    <CardContent className="h-64">
+                         <MapContainer center={farm.position} zoom={13} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
+                            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                            <Marker position={farm.position}>
+                                <Popup>{farm.name}</Popup>
+                            </Marker>
+                        </MapContainer>
+                    </CardContent>
+                </Card>
+                <Card>
+                     <CardHeader><CardTitle>Animal Statistics</CardTitle></CardHeader>
+                     <CardContent className="space-y-2">
+                        <p><strong>Total Animals:</strong> {farm.animalStats.count}</p>
+                        <p><strong>Vaccination Coverage:</strong> {farm.animalStats.vaccination}%</p>
+                        <p><strong>Last Inspection:</strong> {farm.animalStats.lastInspection}</p>
+                     </CardContent>
+                </Card>
+            </div>
+
+            <Tabs defaultValue="overview">
+                <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="overview">Overview</TabsTrigger>
+                    <TabsTrigger value="reports">Reports</TabsTrigger>
+                    <TabsTrigger value="tasks">Tasks</TabsTrigger>
+                </TabsList>
+                <TabsContent value="overview">
+                    <Card><CardContent className="p-4">Summary of farm activities and health trends will be shown here.</CardContent></Card>
+                </TabsContent>
+                <TabsContent value="reports">
+                     <Card><CardContent className="p-4">Farm-specific reports will be listed here, with links to the main reports page filtered for this farm.</CardContent></Card>
+                </TabsContent>
+                <TabsContent value="tasks">
+                     <Card><CardContent className="p-4">Tasks assigned to this farm will be displayed here.</CardContent></Card>
+                </TabsContent>
+            </Tabs>
+        </div>
+    );
+}

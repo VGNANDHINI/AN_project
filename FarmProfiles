@@ -1,0 +1,55 @@
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { MapPin } from 'lucide-react';
+
+const dummyFarms = [
+    { id: 'farm_001', name: 'Sunrise Poultry', location: 'District A', type: 'Poultry', owner: 'Ravi Kumar', risk: 'safe' },
+    { id: 'farm_002', name: 'Greenfield Pigs', location: 'District B', type: 'Pigs', owner: 'Priya Singh', risk: 'medium' },
+    { id: 'farm_003', name: 'Happy Hens Farm', location: 'District A', type: 'Poultry', owner: 'Amit Patel', risk: 'high' },
+];
+
+const riskColors = {
+    high: 'bg-red-100 text-red-800',
+    medium: 'bg-amber-100 text-amber-800',
+    safe: 'bg-emerald-100 text-emerald-800',
+};
+
+export default function FarmProfiles() {
+    return (
+        <div className="p-6 space-y-6">
+            <Card className="bg-gradient-to-r from-emerald-50 to-blue-50 border-emerald-200">
+                <CardHeader>
+                    <CardTitle className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                        <MapPin className="w-8 h-8 text-emerald-600" />
+                        Farm Profiles
+                    </CardTitle>
+                    <p className="text-gray-600">Manage and view details for all your registered farms.</p>
+                </CardHeader>
+            </Card>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {dummyFarms.map(farm => (
+                    <Card key={farm.id}>
+                        <CardHeader>
+                            <div className="flex justify-between items-start">
+                                <CardTitle>{farm.name}</CardTitle>
+                                <Badge className={riskColors[farm.risk]}>{farm.risk.charAt(0).toUpperCase() + farm.risk.slice(1)} Risk</Badge>
+                            </div>
+                            <p className="text-sm text-gray-500">{farm.location}</p>
+                        </CardHeader>
+                        <CardContent>
+                            <p><strong>Owner:</strong> {farm.owner}</p>
+                            <p><strong>Type:</strong> {farm.type}</p>
+                            <Link to={createPageUrl(`FarmProfileDetail?id=${farm.id}`)}>
+                                <Button className="w-full mt-4">View Profile</Button>
+                            </Link>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        </div>
+    );
+}

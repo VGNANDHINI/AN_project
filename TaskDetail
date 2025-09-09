@@ -1,0 +1,69 @@
+import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const dummyTasks = {
+    task_001: { id: 'task_001', title: 'Weekly Farm Health Inspection', farm: 'Sunrise Poultry', due: '2024-03-25', status: 'Pending', priority: 'high', description: 'Conduct a thorough health check of all poultry in Batch B. Look for signs of lethargy, respiratory issues, or unusual behavior. Document findings in the health log.' },
+    task_002: { id: 'task_002', title: 'Administer ND Vaccine - Batch A', farm: 'Sunrise Poultry', due: '2024-03-22', status: 'Completed', priority: 'urgent', description: 'Administer the Newcastle Disease vaccine to all 5000 birds in Batch A as per the schedule.' },
+    task_003: { id: 'task_003', title: 'Biosecurity Training', farm: 'Greenfield Pigs', due: '2024-03-30', status: 'In Progress', priority: 'medium', description: 'Complete the online training module for advanced biosecurity protocols and pass the quiz.' },
+};
+
+const dummyUsers = [
+    { id: 'user_002', name: 'Vet Dr. Smith' },
+    { id: 'user_003', name: 'Extension Worker Jones' },
+];
+
+export default function TaskDetail() {
+    const location = useLocation();
+    const params = new URLSearchParams(location.search);
+    const taskId = params.get('id');
+    const [task, setTask] = useState(dummyTasks[taskId]);
+    const [openReassign, setOpenReassign] = useState(false);
+
+    const handleMarkComplete = () => {
+        setTask(prev => ({ ...prev, status: 'Completed' }));
+    };
+
+    if (!task) return <div className="p-6">Task not found.</div>;
+
+    return (
+        <div className="p-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-2xl">{task.title}</CardTitle>
+                    <p className="text-gray-500">For: {task.farm} | Due: {task.due}</p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p><strong>Status:</strong> <Badge>{task.status}</Badge></p>
+                    <p><strong>Priority:</strong> <Badge variant="outline">{task.priority}</Badge></p>
+                    <p><strong>Description:</strong> {task.description}</p>
+                    <div className="flex gap-4 pt-4 border-t">
+                        <Button onClick={handleMarkComplete} disabled={task.status === 'Completed'}>Mark as Complete</Button>
+                        <Dialog open={openReassign} onOpenChange={setOpenReassign}>
+                            <DialogTrigger asChild>
+                                <Button variant="outline">Reassign</Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader><DialogTitle>Reassign Task</DialogTitle></DialogHeader>
+                                <div className="space-y-4 py-4">
+                                    <p>Reassign "{task.title}" to another user.</p>
+                                    <Select>
+                                        <SelectTrigger><SelectValue placeholder="Select a user..." /></SelectTrigger>
+                                        <SelectContent>
+                                            {dummyUsers.map(user => <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    <Button onClick={() => setOpenReassign(false)} className="w-full">Confirm Reassignment</Button>
+                                </div>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
