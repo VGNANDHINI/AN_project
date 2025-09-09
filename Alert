@@ -1,0 +1,62 @@
+{
+  "name": "Alert",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Alert title"
+    },
+    "message": {
+      "type": "string",
+      "description": "Alert message content"
+    },
+    "alert_type": {
+      "type": "string",
+      "enum": [
+        "disease_outbreak",
+        "biosecurity_breach",
+        "vaccination_overdue",
+        "system_message",
+        "training_reminder"
+      ],
+      "description": "Type of alert"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "medium"
+    },
+    "farm_id": {
+      "type": "string",
+      "description": "Associated farm ID"
+    },
+    "recipient_id": {
+      "type": "string",
+      "description": "User ID who should receive the alert"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether alert has been read"
+    },
+    "action_url": {
+      "type": "string",
+      "description": "URL to navigate when alert is clicked"
+    },
+    "thumbnail_url": {
+      "type": "string",
+      "description": "Thumbnail image for the alert"
+    }
+  },
+  "required": [
+    "title",
+    "message",
+    "alert_type",
+    "recipient_id"
+  ]
+}
