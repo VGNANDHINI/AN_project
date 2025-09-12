@@ -1,0 +1,83 @@
+{
+  "name": "Task",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Task title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Task description"
+    },
+    "task_type": {
+      "type": "string",
+      "enum": [
+        "vaccination",
+        "inspection",
+        "audit",
+        "training",
+        "health_check",
+        "biosecurity"
+      ],
+      "description": "Type of task"
+    },
+    "farm_id": {
+      "type": "string",
+      "description": "Associated farm ID (optional for training tasks)",
+      "default": ""
+    },
+    "assigned_to": {
+      "type": "string",
+      "description": "User ID task is assigned to"
+    },
+    "assigned_by": {
+      "type": "string",
+      "description": "User ID who assigned the task"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "completed",
+        "cancelled"
+      ],
+      "default": "pending",
+      "description": "Current status of the task"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "urgent"
+      ],
+      "default": "medium",
+      "description": "Task priority level"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When the task is due"
+    },
+    "completion_notes": {
+      "type": "string",
+      "description": "Notes added when task is completed"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "URLs of attached files"
+    }
+  },
+  "required": [
+    "title",
+    "task_type",
+    "assigned_to",
+    "due_date"
+  ]
+}

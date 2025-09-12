@@ -1,0 +1,105 @@
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { 
+  BarChart2, 
+  TrendingUp, 
+  ShieldCheck, 
+  AlertTriangle,
+  Download,
+  Filter
+} from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
+import { jsPDF } from "jspdf";
+import autoTable from 'jspdf-autotable';
+
+// Dummy Data
+const riskTrendsData = [
+  { month: "Jan", high: 2, medium: 5, safe: 10 },
+  { month: "Feb", high: 3, medium: 6, safe: 8 },
+  { month: "Mar", high: 1, medium: 4, safe: 12 },
+  { month: "Apr", high: 4, medium: 7, safe: 6 },
+];
+
+const vaccinationData = [
+  { farm: "Sunrise Poultry", coverage: 85 },
+  { farm: "Greenfield Pigs", coverage: 92 },
+  { farm: "Happy Hens Farm", coverage: 78 },
+  { farm: "Porcine Palace", coverage: 95 },
+];
+
+const complianceData = [
+  { name: 'Compliant', value: 80 },
+  { name: 'Needs Attention', value: 15 },
+  { name: 'Non-Compliant', value: 5 },
+];
+const COLORS = ['#10b981', '#f59e0b', '#dc2626'];
+
+
+const ReportCard = ({ title, icon: Icon, description, reportType }) => (
+  <motion.div whileHover={{ y: -5 }} className="h-full">
+    <Link to={createPageUrl(`ReportViewer?type=${reportType}`)}>
+      <Card className="h-full flex flex-col hover:border-emerald-500 hover:shadow-lg transition-all">
+        <CardHeader className="flex flex-row items-center gap-4">
+          <div className="p-3 bg-emerald-100 rounded-lg">
+            <Icon className="w-6 h-6 text-emerald-600" />
+          </div>
+          <div>
+            <CardTitle>{title}</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="flex-grow">
+          <p className="text-gray-600">{description}</p>
+        </CardContent>
+      </Card>
+    </Link>
+  </motion.div>
+);
+
+export default function Reports() {
+  const [selectedReport, setSelectedReport] = useState(null);
+
+  const reports = [
+    { title: "Farm Risk Trends", icon: TrendingUp, description: "Track biosecurity risk levels over time across all farms.", type: 'risk_trends' },
+    { title: "Vaccination Coverage", icon: BarChart2, description: "Analyze vaccination rates and identify gaps in coverage.", type: 'vaccination_coverage' },
+    { title: "Compliance Summary", icon: ShieldCheck, description: "View overall compliance with biosecurity protocols and regulations.", type: 'compliance_summary' },
+    { title: "Disease Incidents", icon: AlertTriangle, description: "Report and analyze reported disease incidents and outcomes.", type: 'disease_incidents' },
+  ];
+
+  return (
+    <div className="p-6 space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <Card className="bg-gradient-to-r from-emerald-50 to-blue-50 border-emerald-200">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              <BarChart2 className="w-8 h-8 text-emerald-600" />
+              Reports & Analytics
+            </CardTitle>
+            <p className="text-gray-600">
+              Generate insightful reports to make data-driven decisions for your farms.
+            </p>
+          </CardHeader>
+        </Card>
+      </motion.div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {reports.map((report, index) => (
+          <ReportCard key={index} {...report} />
+        ))}
+      </div>
+    </div>
+  );
+}

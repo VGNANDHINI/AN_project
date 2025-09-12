@@ -1,0 +1,54 @@
+import React from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { MessageCircle, Users, Stethoscope } from 'lucide-react';
+import { motion } from 'framer-motion';
+import Chat from '../components/communication/Chat';
+import Forum from '../components/communication/Forum';
+import AskVet from '../components/communication/AskVet';
+
+export default function Communication() {
+    return (
+        <div className="p-6 space-y-6">
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+            >
+                <Card className="bg-gradient-to-r from-emerald-50 to-blue-50 border-emerald-200">
+                    <CardHeader>
+                        <CardTitle className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                            <MessageCircle className="w-8 h-8 text-emerald-600" />
+                            Communication Hub
+                        </CardTitle>
+                        <p className="text-gray-600">
+                            Connect with veterinarians, extension workers, and other farmers.
+                        </p>
+                    </CardHeader>
+                </Card>
+            </motion.div>
+
+            <Tabs defaultValue="chat" className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="chat" className="gap-2">
+                        <MessageCircle className="w-4 h-4" /> Chat
+                    </TabsTrigger>
+                    <TabsTrigger value="forum" className="gap-2">
+                        <Users className="w-4 h-4" /> Community Forum
+                    </TabsTrigger>
+                    <TabsTrigger value="ask_vet" className="gap-2">
+                        <Stethoscope className="w-4 h-4" /> Ask a Vet
+                    </TabsTrigger>
+                </TabsList>
+                <TabsContent value="chat">
+                    <Chat />
+                </TabsContent>
+                <TabsContent value="forum">
+                    <Forum />
+                </TabsContent>
+                <TabsContent value="ask_vet">
+                    <AskVet />
+                </TabsContent>
+            </Tabs>
+        </div>
+    );
+}

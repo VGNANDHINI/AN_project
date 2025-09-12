@@ -1,0 +1,190 @@
+import React, { useState, useEffect } from "react";
+import { User } from "@/entities/User";
+import { Farm } from "@/entities/Farm";
+import { Task } from "@/entities/Task";
+import { Alert } from "@/entities/Alert";
+import { DiseaseReport } from "@/entities/DiseaseReport";
+import { HealthLog } from "@/entities/HealthLog";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { 
+  Shield, 
+  Bell, 
+  ListTodo, 
+  Plus, 
+  FileText, 
+  Stethoscope,
+  MapPin,
+  TrendingUp,
+  Calendar,
+  AlertTriangle,
+  CheckCircle,
+  Activity
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { motion } from "framer-motion";
+
+import DashboardStats from "../components/dashboard/DashboardStats";
+import FarmHealthCard from "../components/dashboard/FarmHealthCard";
+import QuickAlertsCard from "../components/dashboard/QuickAlertsCard";
+import PendingTasksCard from "../components/dashboard/PendingTasksCard";
+import QuickActionsCard from "../components/dashboard/QuickActionsCard";
+
+export default function Dashboard() {
+  const [user, setUser] = useState(null);
+  const [farms, setFarms] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [diseaseReports, setDiseaseReports] = useState([]);
+  const [healthLogs, setHealthLogs] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
+
+  const loadDashboardData = async () => {
+    setIsLoading(true);
+    try {
+      const userData = await User.me();
+      setUser(userData);
+
+      let farmsData = [];
+      if (userData.role === 'farmer') {
+        farmsData = await Farm.filter({ created_by: userData.email });
+      } else if (userData.role === 'veterinarian') {
+        farmsData = await Farm.filter({ assigned_vet: userData.id });
+      } else if (userData.role === 'extension_worker') {
+        farmsData = await Farm.filter({ assigned_extension_worker: userData.id });
+      } else {
+        farmsData = await Farm.list();
+      }
+      setFarms(farmsData);
+
+      const tasksData = await Task.filter({ assigned_to: userData.id }, '-due_date', 10);
+      setTasks(tasksData);
+
+      const alertsData = await Alert.filter({ recipient_id: userData.id }, '-created_date', 5);
+      setAlerts(alertsData);
+
+      if (userData.role === 'veterinarian' || userData.role === 'extension_worker') {
+        const diseaseData = await DiseaseReport.filter({ status: 'reported' });
+        setDiseaseReports(diseaseData);
+      }
+
+      const healthData = await HealthLog.list('-created_date', 5);
+      setHealthLogs(healthData);
+    } catch (error) {
+      console.error("Error loading dashboard data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getRoleBasedGreeting = () => {
+    switch (user?.role) {
+      case 'farmer':
+        return "Manage your farms and livestock health";
+      case 'veterinarian':
+        return "Monitor farm health and provide medical care";
+      case 'extension_worker':
+        return "Support farmers with training and compliance";
+      default:
+        return "Welcome to BioShield Farm Management";
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 bg-gray-200 rounded w-1/3"></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-32 bg-gray-200 rounded"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Welcome Header */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-center md:text-left"
+      >
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          Welcome, {user?.full_name?.split(' ')[0]}! 👋
+        </h1>
+        <p className="text-gray-600">{getRoleBasedGreeting()}</p>
+      </motion.div>
+
+      {/* Dashboard Stats */}
+      <DashboardStats 
+        farms={farms}
+        tasks={tasks}
+        alerts={alerts}
+        diseaseReports={diseaseReports}
+        user={user}
+      />
+
+      {/* Main Dashboard Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          <FarmHealthCard farms={farms} />
+          <QuickAlertsCard alerts={alerts} />
+        </div>
+        
+        <div className="space-y-6">
+          <PendingTasksCard tasks={tasks} />
+          <QuickActionsCard user={user} />
+        </div>
+      </div>
+
+      {/* Recent Activity */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Activity className="w-5 h-5 text-emerald-600" />
+              Recent Activity
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {healthLogs.slice(0, 3).map((log, index) => (
+                <div key={log.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <Stethoscope className="w-4 h-4 text-blue-500" />
+                    <div>
+                      <p className="font-medium text-sm">Health log updated</p>
+                      <p className="text-xs text-gray-500">
+                        {new Date(log.created_date).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="text-xs">
+                    {log.animal_batch || 'Farm Update'}
+                  </Badge>
+                </div>
+              ))}
+              {healthLogs.length === 0 && (
+                <p className="text-center text-gray-500 py-4">No recent activity</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  );
+}

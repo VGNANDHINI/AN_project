@@ -1,0 +1,62 @@
+{
+  "name": "HealthLog",
+  "type": "object",
+  "properties": {
+    "farm_id": {
+      "type": "string",
+      "description": "Associated farm ID"
+    },
+    "animal_batch": {
+      "type": "string",
+      "description": "Animal batch or group identifier"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Log entry date"
+    },
+    "feed_intake": {
+      "type": "number",
+      "description": "Feed consumption in kg"
+    },
+    "water_intake": {
+      "type": "number",
+      "description": "Water consumption in liters"
+    },
+    "mortality_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of animals that died"
+    },
+    "symptoms_observed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Observed symptoms"
+    },
+    "treatment_given": {
+      "type": "string",
+      "description": "Treatment administered"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Photo/video attachments"
+    },
+    "recorded_by": {
+      "type": "string",
+      "description": "User who recorded the log"
+    }
+  },
+  "required": [
+    "farm_id",
+    "date"
+  ]
+}

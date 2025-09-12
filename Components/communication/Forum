@@ -1,0 +1,88 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Plus, MessageSquare } from 'lucide-react';
+
+const initialPosts = [
+    { id: 1, title: 'Best practices for poultry shed disinfection?', category: 'Biosecurity', author: 'Ravi Kumar', replies: 5, time: '2 hours ago' },
+    { id: 2, title: 'Sudden drop in feed intake for my pigs, any ideas?', category: 'Health', author: 'Priya Singh', replies: 8, time: '5 hours ago' },
+    { id: 3, title: 'Anyone tried the new organic feed supplement?', category: 'Feeding', author: 'John Doe', replies: 12, time: '1 day ago' },
+];
+
+export default function Forum() {
+    const [posts, setPosts] = useState([]);
+    const [showForm, setShowForm] = useState(false);
+    const [newPost, setNewPost] = useState({ title: '', content: '', category: 'General' });
+
+    useEffect(() => {
+        const savedPosts = JSON.parse(localStorage.getItem('forum_posts')) || initialPosts;
+        setPosts(savedPosts);
+    }, []);
+
+    const handleCreatePost = (e) => {
+        e.preventDefault();
+        const newPostData = {
+            ...newPost,
+            id: Date.now(),
+            author: 'You',
+            replies: 0,
+            time: 'Just now'
+        };
+        const updatedPosts = [newPostData, ...posts];
+        setPosts(updatedPosts);
+        localStorage.setItem('forum_posts', JSON.stringify(updatedPosts));
+        setShowForm(false);
+        setNewPost({ title: '', content: '', category: 'General' });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <div className="flex justify-between items-center">
+                    <CardTitle>Community Forum</CardTitle>
+                    <Button onClick={() => setShowForm(!showForm)} className="gap-2">
+                        <Plus className="w-4 h-4" /> Create Post
+                    </Button>
+                </div>
+            </CardHeader>
+            <CardContent>
+                {showForm && (
+                    <form onSubmit={handleCreatePost} className="p-4 border rounded-lg mb-6 space-y-4 bg-gray-50">
+                        <h3 className="font-semibold text-lg">Create a New Post</h3>
+                        <Input placeholder="Post Title" value={newPost.title} onChange={(e) => setNewPost({...newPost, title: e.target.value})} required />
+                        <Textarea placeholder="What's on your mind?" value={newPost.content} onChange={(e) => setNewPost({...newPost, content: e.target.value})} required />
+                        <Input placeholder="Category (e.g., Health, Feeding)" value={newPost.category} onChange={(e) => setNewPost({...newPost, category: e.target.value})} required />
+                        <div className="flex justify-end gap-2">
+                            <Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+                            <Button type="submit">Post</Button>
+                        </div>
+                    </form>
+                )}
+
+                <div className="space-y-4">
+                    {posts.map(post => (
+                        <div key={post.id} className="p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h4 className="font-semibold text-lg">{post.title}</h4>
+                                    <p className="text-sm text-gray-500">by {post.author} • {post.time}</p>
+                                </div>
+                                <Badge>{post.category}</Badge>
+                            </div>
+                            <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
+                                <MessageSquare className="w-4 h-4" />
+                                <span>{post.replies} replies</span>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+                <div className="text-center mt-6">
+                    <Button variant="outline">View More Topics</Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}

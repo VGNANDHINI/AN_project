@@ -1,0 +1,103 @@
+{
+  "name": "Farm",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Farm name"
+    },
+    "owner_name": {
+      "type": "string",
+      "description": "Farm owner name"
+    },
+    "farm_type": {
+      "type": "string",
+      "enum": [
+        "poultry",
+        "pigs",
+        "mixed"
+      ],
+      "description": "Type of farm"
+    },
+    "size_acres": {
+      "type": "number",
+      "description": "Farm size in acres"
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "address": {
+          "type": "string"
+        }
+      }
+    },
+    "contact_number": {
+      "type": "string",
+      "description": "Farm contact number"
+    },
+    "animal_count": {
+      "type": "number",
+      "description": "Total number of animals"
+    },
+    "species": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "broilers",
+          "layers",
+          "pigs_growers",
+          "pigs_breeders",
+          "sows"
+        ]
+      }
+    },
+    "housing_type": {
+      "type": "string",
+      "enum": [
+        "deep_litter",
+        "cage",
+        "open_yard",
+        "pens"
+      ]
+    },
+    "biosecurity_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Current biosecurity assessment score"
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "safe"
+      ],
+      "description": "Current risk assessment level"
+    },
+    "last_audit_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "assigned_vet": {
+      "type": "string",
+      "description": "ID of assigned veterinarian"
+    },
+    "assigned_extension_worker": {
+      "type": "string",
+      "description": "ID of assigned extension worker"
+    }
+  },
+  "required": [
+    "name",
+    "farm_type",
+    "location"
+  ]
+}

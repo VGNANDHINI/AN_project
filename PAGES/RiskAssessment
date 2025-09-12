@@ -1,0 +1,450 @@
+import React, { useState, useEffect } from "react";
+import { User } from "@/entities/User";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { CheckboxGroup } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
+import { 
+  Shield, 
+  AlertTriangle, 
+  CheckCircle, 
+  RotateCcw,
+  FileDown,
+  TrendingUp,
+  Eye,
+  Users,
+  Droplets
+} from "lucide-react";
+import { motion } from "framer-motion";
+
+const assessmentQuestions = [
+  {
+    id: 1,
+    category: "Biosecurity Infrastructure",
+    question: "Do you have a dedicated disinfection area at the farm entrance?",
+    type: "radio",
+    options: ["Yes, fully functional", "Yes, but needs maintenance", "No, but planned", "No"]
+  },
+  {
+    id: 2,
+    category: "Access Control",
+    question: "How do you control visitor access to your farm?",
+    type: "radio",
+    options: ["Strict protocols with visitor log", "Basic restrictions", "Limited control", "No restrictions"]
+  },
+  {
+    id: 3,
+    category: "Animal Health Monitoring",
+    question: "How frequently do you monitor animal health?",
+    type: "radio",
+    options: ["Daily visual inspection", "Weekly checks", "Monthly reviews", "Only when problems occur"]
+  },
+  {
+    id: 4,
+    category: "Feed and Water Safety",
+    question: "What measures do you take for feed storage?",
+    type: "checkbox",
+    options: ["Covered storage area", "Pest control measures", "Regular quality testing", "Temperature monitoring"]
+  },
+  {
+    id: 5,
+    category: "Waste Management",
+    question: "How do you dispose of animal waste?",
+    type: "radio",
+    options: ["Proper composting system", "Designated disposal area", "Basic disposal", "No systematic approach"]
+  },
+  {
+    id: 6,
+    category: "Vaccination Protocol",
+    question: "Do you follow a regular vaccination schedule?",
+    type: "radio",
+    options: ["Yes, with vet consultation", "Yes, basic schedule", "Irregular vaccination", "No vaccination program"]
+  },
+  {
+    id: 7,
+    category: "Equipment Sanitization",
+    question: "How often do you clean and disinfect equipment?",
+    type: "radio",
+    options: ["After each use", "Daily", "Weekly", "When visibly dirty"]
+  },
+  {
+    id: 8,
+    category: "Record Keeping",
+    question: "What records do you maintain? (Select all that apply)",
+    type: "checkbox",
+    options: ["Animal health records", "Feed consumption logs", "Visitor logs", "Vaccination records", "Mortality records"]
+  }
+];
+
+const getRiskScoreAndLevel = (answers) => {
+  let totalScore = 0;
+  let maxScore = 0;
+
+  assessmentQuestions.forEach((question, index) => {
+    const answer = answers[index];
+    if (!answer) return;
+
+    if (question.type === "radio") {
+      maxScore += 100;
+      const optionIndex = question.options.indexOf(answer);
+      totalScore += (question.options.length - optionIndex) * (100 / question.options.length);
+    } else if (question.type === "checkbox" && Array.isArray(answer)) {
+      maxScore += 100;
+      totalScore += (answer.length / question.options.length) * 100;
+    }
+  });
+
+  const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
+  
+  let riskLevel = "safe";
+  if (percentage < 40) riskLevel = "high";
+  else if (percentage < 70) riskLevel = "medium";
+
+  return { score: percentage, riskLevel };
+};
+
+const getSuggestions = (riskLevel, answers) => {
+  const suggestions = [];
+  
+  if (riskLevel === "high") {
+    suggestions.push(
+      "🚨 Immediate Action Required: Establish a disinfection protocol at farm entrance",
+      "⚡ Priority: Implement daily animal health monitoring",
+      "🔒 Essential: Set up visitor access control measures"
+    );
+  } else if (riskLevel === "medium") {
+    suggestions.push(
+      "📋 Improve record keeping systems for better traceability",
+      "🧼 Enhance equipment sanitization frequency",
+      "💉 Consider upgrading vaccination protocols with vet consultation"
+    );
+  } else {
+    suggestions.push(
+      "✅ Excellent biosecurity practices! Maintain current standards",
+      "📈 Consider advanced monitoring technologies",
+      "🏆 Share your best practices with neighboring farms"
+    );
+  }
+
+  return suggestions;
+};
+
+export default function RiskAssessment() {
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [isComplete, setIsComplete] = useState(false);
+  const [riskResult, setRiskResult] = useState(null);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    loadUser();
+    loadSavedAssessment();
+  }, []);
+
+  const loadUser = async () => {
+    try {
+      const userData = await User.me();
+      setUser(userData);
+    } catch (error) {
+      console.error("Error loading user:", error);
+    }
+  };
+
+  const loadSavedAssessment = () => {
+    const saved = localStorage.getItem('bioshield_risk_assessment');
+    if (saved) {
+      const { answers: savedAnswers, result } = JSON.parse(saved);
+      setAnswers(savedAnswers);
+      if (result) {
+        setRiskResult(result);
+        setIsComplete(true);
+      }
+    }
+  };
+
+  const saveAssessment = (answers, result = null) => {
+    localStorage.setItem('bioshield_risk_assessment', JSON.stringify({
+      answers,
+      result,
+      timestamp: new Date().toISOString()
+    }));
+  };
+
+  const handleAnswer = (answer) => {
+    const newAnswers = { ...answers, [currentQuestion]: answer };
+    setAnswers(newAnswers);
+    saveAssessment(newAnswers);
+  };
+
+  const nextQuestion = () => {
+    if (currentQuestion < assessmentQuestions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      completeAssessment();
+    }
+  };
+
+  const completeAssessment = () => {
+    const result = getRiskScoreAndLevel(Object.values(answers));
+    result.suggestions = getSuggestions(result.riskLevel, answers);
+    result.completedAt = new Date().toISOString();
+    
+    setRiskResult(result);
+    setIsComplete(true);
+    saveAssessment(answers, result);
+  };
+
+  const restartAssessment = () => {
+    setCurrentQuestion(0);
+    setAnswers({});
+    setIsComplete(false);
+    setRiskResult(null);
+    localStorage.removeItem('bioshield_risk_assessment');
+  };
+
+  const exportReport = () => {
+    if (!riskResult) return;
+    
+    const reportData = {
+      farmOwner: user?.full_name || "Farm Owner",
+      assessmentDate: new Date(riskResult.completedAt).toLocaleDateString(),
+      riskScore: riskResult.score,
+      riskLevel: riskResult.riskLevel,
+      suggestions: riskResult.suggestions,
+      answers: assessmentQuestions.map((q, i) => ({
+        question: q.question,
+        answer: answers[i]
+      }))
+    };
+
+    const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `biosecurity-assessment-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+  };
+
+  const getRiskColor = (level) => {
+    switch (level) {
+      case 'high': return { bg: 'bg-red-500', text: 'text-red-600', light: 'bg-red-50' };
+      case 'medium': return { bg: 'bg-amber-500', text: 'text-amber-600', light: 'bg-amber-50' };
+      default: return { bg: 'bg-emerald-500', text: 'text-emerald-600', light: 'bg-emerald-50' };
+    }
+  };
+
+  if (isComplete && riskResult) {
+    const colors = getRiskColor(riskResult.riskLevel);
+    
+    return (
+      <div className="p-6 space-y-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <Card className="border-2 border-emerald-200">
+            <CardHeader className="text-center">
+              <div className={`mx-auto w-20 h-20 ${colors.light} rounded-full flex items-center justify-center mb-4`}>
+                <Shield className={`w-10 h-10 ${colors.text}`} />
+              </div>
+              <CardTitle className="text-2xl font-bold">Biosecurity Assessment Complete</CardTitle>
+              <p className="text-gray-600">Your farm's biosecurity evaluation results</p>
+            </CardHeader>
+          </Card>
+        </motion.div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5 text-emerald-600" />
+                  Risk Score Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="text-center">
+                  <div className="text-6xl font-bold mb-2" style={{ color: colors.bg.replace('bg-', '') }}>
+                    {riskResult.score}%
+                  </div>
+                  <Badge className={`${colors.bg.replace('bg-', 'bg-').replace('-500', '-100')} ${colors.text} border-2`}>
+                    {riskResult.riskLevel.toUpperCase()} RISK
+                  </Badge>
+                </div>
+                
+                <Progress value={riskResult.score} className="h-3" />
+                
+                <div className="grid grid-cols-3 gap-4 text-center text-sm">
+                  <div>
+                    <div className="text-red-500 font-bold">0-39%</div>
+                    <div className="text-gray-500">High Risk</div>
+                  </div>
+                  <div>
+                    <div className="text-amber-500 font-bold">40-69%</div>
+                    <div className="text-gray-500">Medium Risk</div>
+                  </div>
+                  <div>
+                    <div className="text-emerald-500 font-bold">70-100%</div>
+                    <div className="text-gray-500">Safe</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Eye className="w-5 h-5 text-blue-600" />
+                  Improvement Recommendations
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {riskResult.suggestions.map((suggestion, index) => (
+                    <div key={index} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                      <CheckCircle className="w-5 h-5 text-emerald-500 mt-0.5 flex-shrink-0" />
+                      <p className="text-sm text-gray-700">{suggestion}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="flex flex-col sm:flex-row gap-4 justify-center"
+        >
+          <Button onClick={restartAssessment} variant="outline" className="gap-2">
+            <RotateCcw className="w-4 h-4" />
+            Retake Assessment
+          </Button>
+          <Button onClick={exportReport} className="bg-emerald-600 hover:bg-emerald-700 gap-2">
+            <FileDown className="w-4 h-4" />
+            Export Report
+          </Button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  const question = assessmentQuestions[currentQuestion];
+  const progress = ((currentQuestion + 1) / assessmentQuestions.length) * 100;
+
+  return (
+    <div className="p-6 space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xl font-bold text-gray-900">
+                Biosecurity Risk Assessment
+              </CardTitle>
+              <Badge variant="outline">
+                {currentQuestion + 1} of {assessmentQuestions.length}
+              </Badge>
+            </div>
+            <Progress value={progress} className="h-2" />
+          </CardHeader>
+        </Card>
+      </motion.div>
+
+      <motion.div
+        key={currentQuestion}
+        initial={{ opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -20 }}
+        transition={{ duration: 0.3 }}
+      >
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2 mb-2">
+              <Users className="w-5 h-5 text-emerald-600" />
+              <span className="text-sm font-medium text-emerald-600">{question.category}</span>
+            </div>
+            <CardTitle className="text-lg leading-relaxed">{question.question}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {question.type === "radio" && (
+              <RadioGroup
+                value={answers[currentQuestion] || ""}
+                onValueChange={handleAnswer}
+              >
+                {question.options.map((option, index) => (
+                  <div key={index} className="flex items-center space-x-2 p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                    <RadioGroupItem value={option} id={`option-${index}`} />
+                    <Label htmlFor={`option-${index}`} className="flex-1 cursor-pointer">
+                      {option}
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            )}
+
+            {question.type === "checkbox" && (
+              <div className="space-y-2">
+                {question.options.map((option, index) => (
+                  <div key={index} className="flex items-center space-x-2 p-3 hover:bg-gray-50 rounded-lg">
+                    <input
+                      type="checkbox"
+                      id={`checkbox-${index}`}
+                      checked={(answers[currentQuestion] || []).includes(option)}
+                      onChange={(e) => {
+                        const currentAnswers = answers[currentQuestion] || [];
+                        if (e.target.checked) {
+                          handleAnswer([...currentAnswers, option]);
+                        } else {
+                          handleAnswer(currentAnswers.filter(a => a !== option));
+                        }
+                      }}
+                      className="w-4 h-4 text-emerald-600"
+                    />
+                    <Label htmlFor={`checkbox-${index}`} className="flex-1 cursor-pointer">
+                      {option}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex justify-between pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setCurrentQuestion(Math.max(0, currentQuestion - 1))}
+                disabled={currentQuestion === 0}
+              >
+                Previous
+              </Button>
+              <Button
+                onClick={nextQuestion}
+                disabled={!answers[currentQuestion]}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
+                {currentQuestion === assessmentQuestions.length - 1 ? 'Complete Assessment' : 'Next Question'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  );
+}
