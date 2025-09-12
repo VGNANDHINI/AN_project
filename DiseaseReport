@@ -1,0 +1,73 @@
+{
+  "name": "DiseaseReport",
+  "type": "object",
+  "properties": {
+    "farm_id": {
+      "type": "string",
+      "description": "Associated farm ID"
+    },
+    "disease_type": {
+      "type": "string",
+      "description": "Type of disease reported"
+    },
+    "symptoms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Observed symptoms"
+    },
+    "affected_animals": {
+      "type": "number",
+      "description": "Number of affected animals"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "mild",
+        "moderate",
+        "severe",
+        "critical"
+      ],
+      "default": "moderate"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "reported",
+        "investigating",
+        "treated",
+        "resolved"
+      ],
+      "default": "reported"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Photo/video evidence"
+    },
+    "reported_by": {
+      "type": "string",
+      "description": "User who reported"
+    },
+    "assigned_vet": {
+      "type": "string",
+      "description": "Veterinarian assigned to case"
+    },
+    "treatment_plan": {
+      "type": "string",
+      "description": "Treatment plan from vet"
+    }
+  },
+  "required": [
+    "farm_id",
+    "disease_type",
+    "symptoms"
+  ]
+}

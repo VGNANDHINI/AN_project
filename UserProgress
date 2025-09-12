@@ -1,0 +1,83 @@
+{
+  "name": "UserProgress",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "User ID"
+    },
+    "module_id": {
+      "type": "string",
+      "description": "Training module ID"
+    },
+    "lesson_index": {
+      "type": "number",
+      "description": "Current lesson index"
+    },
+    "progress_percentage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Completion percentage"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "completed"
+      ],
+      "default": "not_started"
+    },
+    "quiz_scores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "lesson_index": {
+            "type": "number"
+          },
+          "score": {
+            "type": "number"
+          },
+          "total_questions": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "completion_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "lesson_index": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "bookmarked_lessons": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Array of bookmarked lesson indices"
+    }
+  },
+  "required": [
+    "user_id",
+    "module_id"
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "name": "TrainingModule",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Module title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Module description"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "biosecurity",
+        "hygiene",
+        "disease_prevention",
+        "vaccination",
+        "waste_management",
+        "animal_welfare"
+      ],
+      "description": "Module category"
+    },
+    "target_audience": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "farmer",
+          "veterinarian",
+          "extension_worker"
+        ]
+      }
+    },
+    "content": {
+      "type": "object",
+      "properties": {
+        "lessons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "key_points": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "quiz_questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "correct_answer": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "duration_minutes": {
+      "type": "number",
+      "description": "Estimated completion time"
+    },
+    "required_for_compliance": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "target_audience"
+  ]
+}

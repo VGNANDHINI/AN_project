@@ -1,0 +1,501 @@
+import React, { useState, useEffect } from "react";
+import { User } from "@/entities/User";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  ClipboardCheck, 
+  FileText, 
+  Download,
+  Calendar,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  Plus,
+  Upload,
+  Archive
+} from "lucide-react";
+import { motion } from "framer-motion";
+
+const complianceCategories = [
+  {
+    id: "biosecurity",
+    title: "Biosecurity Protocols",
+    description: "Daily biosecurity measures and protocols",
+    items: [
+      { id: "entrance_disinfection", text: "Disinfection of farm entrance completed", required: true },
+      { id: "visitor_log", text: "Visitor log updated with all entries/exits", required: true },
+      { id: "vehicle_disinfection", text: "All vehicles disinfected before entry", required: true },
+      { id: "staff_hygiene", text: "Staff hygiene protocols followed", required: true },
+      { id: "equipment_cleaning", text: "Equipment cleaning and disinfection", required: false }
+    ]
+  },
+  {
+    id: "animal_health",
+    title: "Animal Health Monitoring",
+    description: "Daily health checks and monitoring",
+    items: [
+      { id: "morning_inspection", text: "Morning health inspection completed", required: true },
+      { id: "feed_water_check", text: "Feed and water systems checked", required: true },
+      { id: "sick_animal_isolation", text: "Any sick animals properly isolated", required: true },
+      { id: "mortality_recorded", text: "Mortality events recorded and disposed", required: true },
+      { id: "temperature_monitoring", text: "Housing temperature monitoring", required: false }
+    ]
+  },
+  {
+    id: "record_keeping",
+    title: "Record Keeping",
+    description: "Documentation and record maintenance",
+    items: [
+      { id: "daily_logs", text: "Daily production logs updated", required: true },
+      { id: "medication_records", text: "Medication/treatment records current", required: true },
+      { id: "feed_records", text: "Feed consumption records updated", required: false },
+      { id: "vaccination_logs", text: "Vaccination schedules maintained", required: true }
+    ]
+  },
+  {
+    id: "waste_management",
+    title: "Waste Management", 
+    description: "Proper waste disposal and management",
+    items: [
+      { id: "waste_disposal", text: "Proper waste disposal completed", required: true },
+      { id: "composting_maintenance", text: "Composting areas maintained", required: false },
+      { id: "water_system_cleaning", text: "Water system cleaning/maintenance", required: false }
+    ]
+  }
+];
+
+const sampleRecords = [
+  {
+    id: "rec_001",
+    date: "2024-01-15",
+    type: "Daily Compliance",
+    farm_name: "Green Valley Poultry",
+    completion_rate: 95,
+    status: "completed",
+    notes: "All biosecurity protocols followed. Minor equipment maintenance needed."
+  },
+  {
+    id: "rec_002", 
+    date: "2024-01-14",
+    type: "Weekly Audit",
+    farm_name: "Green Valley Poultry",
+    completion_rate: 88,
+    status: "completed",
+    notes: "Visitor log needs improvement. All health checks completed."
+  },
+  {
+    id: "rec_003",
+    date: "2024-01-13",
+    type: "Daily Compliance",
+    farm_name: "Green Valley Poultry", 
+    completion_rate: 100,
+    status: "completed",
+    notes: "Perfect compliance day. All protocols followed."
+  }
+];
+
+export default function Compliance() {
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState("checklist");
+  const [dailyChecklist, setDailyChecklist] = useState({});
+  const [complianceRecords, setComplianceRecords] = useState(sampleRecords);
+  const [newRecord, setNewRecord] = useState({
+    farm_name: "",
+    type: "Daily Compliance",
+    notes: ""
+  });
+  const [showAddRecord, setShowAddRecord] = useState(false);
+
+  useEffect(() => {
+    loadUser();
+    loadDailyChecklist();
+  }, []);
+
+  const loadUser = async () => {
+    try {
+      const userData = await User.me();
+      setUser(userData);
+    } catch (error) {
+      console.error("Error loading user:", error);
+    }
+  };
+
+  const loadDailyChecklist = () => {
+    const today = new Date().toISOString().split('T')[0];
+    const saved = localStorage.getItem(`compliance_checklist_${today}`);
+    if (saved) {
+      setDailyChecklist(JSON.parse(saved));
+    }
+  };
+
+  const saveDailyChecklist = (checklist) => {
+    const today = new Date().toISOString().split('T')[0];
+    localStorage.setItem(`compliance_checklist_${today}`, JSON.stringify(checklist));
+    setDailyChecklist(checklist);
+  };
+
+  const handleChecklistChange = (categoryId, itemId, checked) => {
+    const newChecklist = {
+      ...dailyChecklist,
+      [`${categoryId}_${itemId}`]: checked
+    };
+    saveDailyChecklist(newChecklist);
+  };
+
+  const getCompletionRate = () => {
+    const allItems = complianceCategories.flatMap(cat => 
+      cat.items.map(item => `${cat.id}_${item.id}`)
+    );
+    const requiredItems = complianceCategories.flatMap(cat =>
+      cat.items.filter(item => item.required).map(item => `${cat.id}_${item.id}`)
+    );
+    
+    const completedRequired = requiredItems.filter(itemKey => dailyChecklist[itemKey]).length;
+    return requiredItems.length > 0 ? Math.round((completedRequired / requiredItems.length) * 100) : 0;
+  };
+
+  const addComplianceRecord = () => {
+    const completionRate = getCompletionRate();
+    const record = {
+      id: `rec_${Date.now()}`,
+      date: new Date().toISOString().split('T')[0],
+      ...newRecord,
+      completion_rate: completionRate,
+      status: completionRate >= 80 ? 'completed' : 'incomplete',
+      checklist_data: dailyChecklist
+    };
+
+    setComplianceRecords([record, ...complianceRecords]);
+    setNewRecord({ farm_name: "", type: "Daily Compliance", notes: "" });
+    setShowAddRecord(false);
+
+    // Save to localStorage
+    const allRecords = [record, ...complianceRecords];
+    localStorage.setItem('compliance_records', JSON.stringify(allRecords));
+  };
+
+  const generatePDFReport = () => {
+    const today = new Date().toLocaleDateString();
+    const completionRate = getCompletionRate();
+    
+    const reportContent = {
+      title: "BioShield Compliance Report",
+      date: today,
+      farm_owner: user?.full_name || "Farm Owner",
+      completion_rate: completionRate,
+      checklist_summary: complianceCategories.map(category => ({
+        category: category.title,
+        items: category.items.map(item => ({
+          task: item.text,
+          completed: dailyChecklist[`${category.id}_${item.id}`] || false,
+          required: item.required
+        }))
+      })),
+      recent_records: complianceRecords.slice(0, 5)
+    };
+
+    // Create downloadable JSON report (in real app, would generate PDF)
+    const blob = new Blob([JSON.stringify(reportContent, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `compliance-report-${today.replace(/\//g, '-')}.json`;
+    a.click();
+  };
+
+  const completionRate = getCompletionRate();
+
+  return (
+    <div className="p-6 space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <Card className="bg-gradient-to-r from-emerald-50 to-blue-50 border-emerald-200">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              <ClipboardCheck className="w-8 h-8 text-emerald-600" />
+              Compliance & Record Keeping
+            </CardTitle>
+            <p className="text-gray-600">
+              Track daily compliance and maintain detailed records for regulatory requirements
+            </p>
+          </CardHeader>
+        </Card>
+      </motion.div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="p-4 text-center">
+            <div className="text-3xl font-bold text-emerald-600 mb-2">{completionRate}%</div>
+            <div className="text-sm text-gray-500">Today's Completion</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <div className="text-3xl font-bold text-blue-600 mb-2">{complianceRecords.length}</div>
+            <div className="text-sm text-gray-500">Total Records</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <div className="text-3xl font-bold text-amber-600 mb-2">
+              {complianceRecords.filter(r => r.status === 'completed').length}
+            </div>
+            <div className="text-sm text-gray-500">Completed Records</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="checklist">Daily Checklist</TabsTrigger>
+          <TabsTrigger value="records">Compliance Records</TabsTrigger>
+          <TabsTrigger value="reports">Reports & Export</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="checklist" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Today's Compliance Checklist</h3>
+            <Badge variant={completionRate >= 80 ? "default" : "destructive"}>
+              {completionRate >= 80 ? "Compliant" : "Needs Attention"}
+            </Badge>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {complianceCategories.map((category, index) => (
+              <motion.div
+                key={category.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      {category.id === 'biosecurity' && <ClipboardCheck className="w-5 h-5 text-emerald-600" />}
+                      {category.id === 'animal_health' && <Calendar className="w-5 h-5 text-blue-600" />}
+                      {category.id === 'record_keeping' && <FileText className="w-5 h-5 text-purple-600" />}
+                      {category.id === 'waste_management' && <Archive className="w-5 h-5 text-amber-600" />}
+                      {category.title}
+                    </CardTitle>
+                    <p className="text-sm text-gray-600">{category.description}</p>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {category.items.map((item) => {
+                        const itemKey = `${category.id}_${item.id}`;
+                        const isChecked = dailyChecklist[itemKey] || false;
+                        
+                        return (
+                          <div key={item.id} className="flex items-start space-x-3 p-2 hover:bg-gray-50 rounded">
+                            <Checkbox
+                              id={itemKey}
+                              checked={isChecked}
+                              onCheckedChange={(checked) => handleChecklistChange(category.id, item.id, checked)}
+                            />
+                            <div className="flex-1">
+                              <Label
+                                htmlFor={itemKey}
+                                className={`cursor-pointer ${isChecked ? 'line-through text-gray-500' : ''}`}
+                              >
+                                {item.text}
+                              </Label>
+                              {item.required && (
+                                <Badge variant="outline" className="ml-2 text-xs">Required</Badge>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+
+          <div className="flex justify-center">
+            <Button
+              onClick={() => setShowAddRecord(true)}
+              className="bg-emerald-600 hover:bg-emerald-700 gap-2"
+              disabled={completionRate < 80}
+            >
+              <Plus className="w-4 h-4" />
+              Submit Daily Compliance Record
+            </Button>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="records" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Compliance Records History</h3>
+            <Button variant="outline" className="gap-2">
+              <Upload className="w-4 h-4" />
+              Import Records
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            {complianceRecords.map((record, index) => (
+              <motion.div
+                key={record.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05 }}
+              >
+                <Card className="hover:shadow-md transition-shadow">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                          record.status === 'completed' ? 'bg-emerald-100' : 'bg-amber-100'
+                        }`}>
+                          {record.status === 'completed' ? (
+                            <CheckCircle className="w-6 h-6 text-emerald-600" />
+                          ) : (
+                            <Clock className="w-6 h-6 text-amber-600" />
+                          )}
+                        </div>
+                        <div>
+                          <h4 className="font-medium">{record.type}</h4>
+                          <p className="text-sm text-gray-500">{record.farm_name}</p>
+                          <p className="text-xs text-gray-400">
+                            {new Date(record.date).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-2xl font-bold text-emerald-600 mb-1">
+                          {record.completion_rate}%
+                        </div>
+                        <Badge variant={record.status === 'completed' ? 'default' : 'secondary'}>
+                          {record.status}
+                        </Badge>
+                      </div>
+                    </div>
+                    {record.notes && (
+                      <div className="mt-3 p-3 bg-gray-50 rounded text-sm">
+                        <strong>Notes:</strong> {record.notes}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="reports" className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Download className="w-5 h-5 text-emerald-600" />
+                  Generate Reports
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Button onClick={generatePDFReport} className="w-full gap-2">
+                  <FileText className="w-4 h-4" />
+                  Download Compliance Report
+                </Button>
+                <Button variant="outline" className="w-full gap-2">
+                  <Calendar className="w-4 h-4" />
+                  Monthly Summary Report
+                </Button>
+                <Button variant="outline" className="w-full gap-2">
+                  <Archive className="w-4 h-4" />
+                  Export All Records (CSV)
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Stats</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">This Month</span>
+                    <span className="font-medium">15 records</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Average Completion</span>
+                    <span className="font-medium text-emerald-600">92%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Perfect Days</span>
+                    <span className="font-medium">8</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Areas to Improve</span>
+                    <span className="font-medium text-amber-600">2</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {showAddRecord && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Submit Compliance Record</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="farm_name">Farm Name</Label>
+                <Input
+                  id="farm_name"
+                  value={newRecord.farm_name}
+                  onChange={(e) => setNewRecord({...newRecord, farm_name: e.target.value})}
+                  placeholder="Enter farm name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="record_type">Record Type</Label>
+                <select
+                  id="record_type"
+                  value={newRecord.type}
+                  onChange={(e) => setNewRecord({...newRecord, type: e.target.value})}
+                  className="w-full p-2 border rounded"
+                >
+                  <option>Daily Compliance</option>
+                  <option>Weekly Audit</option>
+                  <option>Monthly Review</option>
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="notes">Notes</Label>
+                <Textarea
+                  id="notes"
+                  value={newRecord.notes}
+                  onChange={(e) => setNewRecord({...newRecord, notes: e.target.value})}
+                  placeholder="Add any additional notes..."
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={() => setShowAddRecord(false)} variant="outline" className="flex-1">
+                  Cancel
+                </Button>
+                <Button onClick={addComplianceRecord} className="flex-1">
+                  Submit Record
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
